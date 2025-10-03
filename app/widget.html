@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <title>Create Review Widget</title>
+  <script src="https://live.zwidgets.com/js-sdk/1.0/ZohoEmbededAppSDK.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 15px;
+      background: #f8f9fa;
+    }
+
+    h2 {
+      margin-bottom: 15px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+    }
+
+    button {
+      background: #007bff;
+      color: white;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    #reviewForm {
+      display: none;
+      margin-top: 20px;
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    }
+
+    #message {
+      margin-top: 15px;
+      padding: 10px;
+      border-radius: 5px;
+      display: none;
+      white-space: pre-wrap;
+    }
+
+    #message.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+
+    #message.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+  </style>
+</head>
+
+<body>
+  <h2>Room Reviews</h2>
+  <button id="createReviewBtn">Create Review</button>
+
+  <form id="reviewForm">
+    <div class="form-group">
+      <label>Hotel</label>
+      <select id="hotelSelect" required>
+        <option value="">-- Select Hotel --</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Room</label>
+      <select id="roomSelect" required>
+        <option value="">-- Select Room --</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Your Name</label>
+      <input type="text" id="reviewName" required />
+    </div>
+
+    <!-- Ratings changed to dropdowns -->
+    <div class="form-group">
+      <label>Cleanliness</label>
+      <select id="cleanliness" required>
+        <option value="">-- Select Rating --</option>
+        <option value="1">1 Star</option>
+        <option value="2">2 Star</option>
+        <option value="3">3 Star</option>
+        <option value="4">4 Star</option>
+        <option value="5">5 Star</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Service</label>
+      <select id="service" required>
+        <option value="">-- Select Rating --</option>
+        <option value="1">1 Star</option>
+        <option value="2">2 Star</option>
+        <option value="3">3 Star</option>
+        <option value="4">4 Star</option>
+        <option value="5">5 Star</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Comfort</label>
+      <select id="comfort" required>
+        <option value="">-- Select Rating --</option>
+        <option value="1">1 Star</option>
+        <option value="2">2 Star</option>
+        <option value="3">3 Star</option>
+        <option value="4">4 Star</option>
+        <option value="5">5 Star</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Staff</label>
+      <select id="staff" required>
+        <option value="">-- Select Rating --</option>
+        <option value="1">1 Star</option>
+        <option value="2">2 Star</option>
+        <option value="3">3 Star</option>
+        <option value="4">4 Star</option>
+        <option value="5">5 Star</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Condition</label>
+      <select id="condition" required>
+        <option value="">-- Select Rating --</option>
+        <option value="1">1 Star</option>
+        <option value="2">2 Star</option>
+        <option value="3">3 Star</option>
+        <option value="4">4 Star</option>
+        <option value="5">5 Star</option>
+      </select>
+    </div>
+
+    <button type="submit">Submit Review</button>
+  </form>
+
+  <div id="message"></div>
+
+  <script>
+    ZOHO.embeddedApp.on("PageLoad", function () {
+      loadHotels();
+    });
+
+    ZOHO.embeddedApp.init();
+
+    document.getElementById("createReviewBtn").addEventListener("click", function () {
+      document.getElementById("reviewForm").style.display = "block";
+      this.style.display = "none";
+    });
+
+    async function loadHotels() {
+      const resp = await ZOHO.CRM.API.getAllRecords({
+        Entity: "Hotels",
+        sort_order: "asc",
+        per_page: 200
+      });
+
+
+      if (resp && resp.data) {
+        let hotelSelect = document.getElementById("hotelSelect");
+        resp.data.forEach(hotel => {
+          let opt = document.createElement("option");
+          opt.value = hotel.id;
+          opt.text = hotel.Hotel_Name || hotel.Name;
+          hotelSelect.appendChild(opt);
+        });
+      }
+    }
+
+    async function loadRoomsByHotel(hotelId) {
+      const resp = await ZOHO.CRM.API.getAllRecords({
+        Entity: "Rooms",
+        sort_order: "asc",
+        per_page: 200
+      });
+
+      let roomSelect = document.getElementById("roomSelect");
+      roomSelect.innerHTML = '<option value="">-- Select Room --</option>';
+
+      if (resp && resp.data) {
+        const filteredRooms = resp.data.filter(room => room.Hotel && room.Hotel.id === hotelId);
+
+        filteredRooms.forEach(room => {
+          let opt = document.createElement("option");
+          opt.value = room.id;
+          opt.text = room.RoomId + " - " + (room.Name || "Room");
+          roomSelect.appendChild(opt);
+        });
+      }
+    }
+
+    document.getElementById("hotelSelect").addEventListener("change", function () {
+      let hotelId = this.value;
+      if (hotelId) {
+        loadRoomsByHotel(hotelId);
+      }
+    });
+
+    function showMessage(type, text) {
+      let msgBox = document.getElementById("message");
+      msgBox.className = "";
+      msgBox.classList.add(type === "success" ? "success" : "error");
+      msgBox.textContent = typeof text === "string" ? text : JSON.stringify(text, null, 2);
+      msgBox.style.display = "block";
+    }
+
+    document.getElementById("reviewForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+
+      function validateRating(id, name) {
+        let val = document.getElementById(id).value;
+        if (!val) {
+          alert("Please select a rating for " + name + ".");
+          throw new Error(name + " invalid");
+        }
+        return parseInt(val);
+      }
+
+      let cleanliness = validateRating("cleanliness", "Cleanliness");
+      let service = validateRating("service", "Service");
+      let comfort = validateRating("comfort", "Comfort");
+      let staff = validateRating("staff", "Staff");
+      let condition = validateRating("condition", "Condition");
+
+      function ConvertRating(rating) {
+        return rating + " Star";
+      }
+
+      let reviewData = {
+        "Name": "Review By " + document.getElementById("reviewName").value,
+        "Hotel": { "id": document.getElementById("hotelSelect").value },
+        "Room": { "id": document.getElementById("roomSelect").value },
+        "Cleanliness": ConvertRating(cleanliness),
+        "Service": ConvertRating(service),
+        "Comfort": ConvertRating(comfort),
+        "Staffff": ConvertRating(staff),
+        "Condition": ConvertRating(condition),
+      };
+
+      console.log("Submitting review:", reviewData);
+
+      const insertResp = await ZOHO.CRM.API.insertRecord({
+        Entity: "Reviews",
+        APIData: reviewData,
+      });
+
+      if (insertResp && insertResp.data && insertResp.data[0].code === "SUCCESS") {
+        showMessage("success", "✅ Review added successfully!");
+        document.getElementById("reviewForm").reset();
+      } else {
+        console.error(insertResp);
+        showMessage("error", insertResp);
+      }
+    });
+  </script>
+</body>
+
+</html>
